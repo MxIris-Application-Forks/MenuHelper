@@ -11,6 +11,8 @@
 		<key>NSExtensionPrincipalClass</key>
 		<string>$(PRODUCT_MODULE_NAME).FinderSync</string>
 	</dict>
+	<key>MenuHelperAgentMachServiceName</key>
+	<string>$(MENUHELPER_AGENT_MACH_SERVICE_NAME)</string>
 	<key>TEAM_ID_PREFIX</key>
 	<string>$(TeamIdentifierPrefix)</string>
 </dict>

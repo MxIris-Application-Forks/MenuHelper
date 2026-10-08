@@ -72,10 +72,13 @@ struct GeneralSettingTab: View {
     private var newFileName = ""
     @AppStorage(Key.newFileExtension)
     private var newFileExtension = NewFileExtension.none
+    @AppStorage(Key.herdrTerminalApplicationBundleIdentifier)
+    private var herdrTerminalApplicationBundleIdentifier = ""
 
     var menuItemStore: MenuItemStore
 
     @State private var model = GeneralSettingTabState()
+    private let agentRegistration = AgentRegistration.shared
 
     private var shouldShowCopySection: Bool {
         guard let copyPath = menuItemStore.actionItems.first(where: { $0 == ActionMenuItem.copyPath }),
@@ -90,6 +93,12 @@ struct GeneralSettingTab: View {
         return newFile.enabled
     }
 
+    private var shouldShowHerdrSection: Bool {
+        guard let openInHerdr = menuItemStore.actionItems.first(where: { $0 == ActionMenuItem.openInHerdr })
+        else { return false }
+        return openInHerdr.enabled
+    }
+
     var body: some View {
         Form {
             displaySection
@@ -99,6 +108,9 @@ struct GeneralSettingTab: View {
             }
             if shouldShowNewFileSection {
                 newFileSection
+            }
+            if shouldShowHerdrSection {
+                herdrSection
             }
         }
         .controlSize(.large)
@@ -185,6 +197,71 @@ struct GeneralSettingTab: View {
         } header: {
             Text("New File Settings:")
         }
+    }
+
+    private var herdrSection: some View {
+        Section {
+            Picker(selection: herdrTerminalApplicationSelection, label: Text("Bring Forward")) {
+                ForEach(installedTerminalApplications) { terminalApplication in
+                    Text(verbatim: terminalApplication.name).tag(terminalApplication.bundleIdentifier)
+                }
+            }
+            LabeledContent {
+                Text(agentRegistrationStateDescription)
+            } label: {
+                Text(verbatim: "MenuHelperAgent")
+            }
+            if agentRegistration.registrationState == .requiresApproval {
+                Button("Open Login Items Settings…") {
+                    agentRegistration.openLoginItemsSettings()
+                }
+            }
+            if let failureDescription = agentRegistration.failureDescription {
+                Text(failureDescription)
+                    .foregroundStyle(.red)
+            }
+        } header: {
+            Text("Open in herdr Settings")
+        }
+        .onAppear {
+            agentRegistration.refreshState()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            // The user may come back from System Settings after turning the agent on or off.
+            agentRegistration.refreshState()
+        }
+    }
+
+    private var installedTerminalApplications: [TerminalApplication] {
+        TerminalApplication.knownApplications.filter { terminalApplication in
+            Self.isInstalled(terminalApplication.bundleIdentifier)
+        }
+    }
+
+    private var herdrTerminalApplicationSelection: Binding<String> {
+        Binding {
+            TerminalApplication.resolvedBundleIdentifier(
+                storedBundleIdentifier: herdrTerminalApplicationBundleIdentifier,
+                isInstalled: Self.isInstalled
+            )
+        } set: { selectedBundleIdentifier in
+            herdrTerminalApplicationBundleIdentifier = selectedBundleIdentifier
+        }
+    }
+
+    private var agentRegistrationStateDescription: String {
+        switch agentRegistration.registrationState {
+        case .enabled:
+            String(localized: "Enabled", comment: "MenuHelperAgent registration state")
+        case .requiresApproval:
+            String(localized: "Turned off in System Settings", comment: "MenuHelperAgent registration state")
+        case .notRegistered, .notFound:
+            String(localized: "Not registered", comment: "MenuHelperAgent registration state")
+        }
+    }
+
+    private static func isInstalled(_ bundleIdentifier: String) -> Bool {
+        NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleIdentifier) != nil
     }
 }
 

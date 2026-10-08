@@ -13,6 +13,8 @@ It presents a customizable menu to open selected folders or files with the appli
 
 MenuHelper can copy selected paths or file names, reveal parent directories, create files, and change the target of a single selected symbolic link. Changing a symbolic link uses the standard file chooser, shows the old and new target before confirmation, and reports whether the change succeeded.
 
+Open in herdr opens each selected folder, or the folder containing a selected file, as a [herdr](https://herdr.dev) workspace. It focuses the existing workspace when herdr already shows that Git checkout, then brings the terminal app chosen in General settings to the front. herdr must already be running; otherwise MenuHelperAgent shows herdr's error.
+
 ![Menu Helper](MenuHelper/Assets.xcassets/AppIcon.appiconset/icon_256x256.png)
 
 ## Structure
@@ -24,6 +26,10 @@ The main UI of the configuration app. Built with SwiftUI.
 ### MenuHelperExtension
 
 The Finder Sync extension code of MenuHelper.
+
+### MenuHelperAgent
+
+A launch agent embedded in `MenuHelper.app/Contents/Helpers/`. It runs outside the App Sandbox and performs actions the sandboxed extension requests over XPC. MenuHelper registers it at launch; it can be turned off under System Settings › General › Login Items & Extensions.
 
 ### MenuHelperUITests
 

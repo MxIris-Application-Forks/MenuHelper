@@ -33,6 +33,7 @@ extension ActionMenuItem {
         .goParent,
         .newFile,
         .changeSymbolicLinkTarget,
+        .openInHerdr,
     ]
 
     static let copyPath = ActionMenuItem(key: "Copy Path", actionIndex: 0)
@@ -43,6 +44,7 @@ extension ActionMenuItem {
         key: "Change Symbolic Link Target",
         actionIndex: 4
     )
+    static let openInHerdr = ActionMenuItem(key: "Open in herdr", actionIndex: 5)
 
     // MARK: - Making the compiler to extract Localized key
 
@@ -56,5 +58,6 @@ extension ActionMenuItem {
         "Change Symbolic Link Target",
         comment: "Change Symbolic Link Target"
     )
+    private static let openInHerdrString = NSLocalizedString("Open in herdr", comment: "Open in herdr")
     #endif
 }

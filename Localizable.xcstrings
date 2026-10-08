@@ -142,6 +142,16 @@
         }
       }
     },
+    "Bring Forward" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "提到前台"
+          }
+        }
+      }
+    },
     "But *contextual menu* will only show in Finder Sync directories" : {
       "localizations" : {
         "zh-Hans" : {
@@ -314,6 +324,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "编辑"
+          }
+        }
+      }
+    },
+    "Enabled" : {
+      "comment" : "MenuHelperAgent registration state",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已启用"
           }
         }
       }
@@ -512,6 +533,17 @@
         }
       }
     },
+    "Not registered" : {
+      "comment" : "MenuHelperAgent registration state",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "未注册"
+          }
+        }
+      }
+    },
     "Okay" : {
       "localizations" : {
         "zh-Hans" : {
@@ -528,6 +560,37 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "打开 App 设置窗口"
+          }
+        }
+      }
+    },
+    "Open in herdr" : {
+      "comment" : "Open in herdr",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 herdr 中打开"
+          }
+        }
+      }
+    },
+    "Open in herdr Settings" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“在 herdr 中打开”相关设置"
+          }
+        }
+      }
+    },
+    "Open Login Items Settings…" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开登录项设置…"
           }
         }
       }
@@ -663,6 +726,16 @@
         }
       }
     },
+    "The extension is a sandboxed binary; the main app is not." : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "扩展是沙盒二进制，主 App 不在沙盒中。"
+          }
+        }
+      }
+    },
     "The extension need the following user-selected files permissions:" : {
       "localizations" : {
         "zh-Hans" : {
@@ -689,6 +762,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "工具栏菜单会出现在所有文件夹中"
+          }
+        }
+      }
+    },
+    "Turned off in System Settings" : {
+      "comment" : "MenuHelperAgent registration state",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已在系统设置中关闭"
           }
         }
       }

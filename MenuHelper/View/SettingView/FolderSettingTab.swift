@@ -59,9 +59,7 @@ struct FolderSettingTab: View {
                 DisclosureGroup("Permission description", isExpanded: $isExpanded) {
                     HStack {
                         VStack(alignment: .leading) {
-                            Text("Both the main app and the extension are sandboxed binary.")
-                            Text("The main app need the following user-selected files permission:")
-                            Text("- Read permission: Add Finder Sync Directories")
+                            Text("The extension is a sandboxed binary; the main app is not.")
                             Text("The extension need the following user-selected files permissions:")
                             Text("- Read permission: Open file/folder with custom Application")
                             Text("- Write permission: Add New File in Finder")

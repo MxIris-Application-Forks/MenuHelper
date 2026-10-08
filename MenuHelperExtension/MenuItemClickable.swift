@@ -89,6 +89,7 @@ extension ActionMenuItem: MenuItemClickable {
         case goToParentDirectory
         case createFile
         case changeSymbolicLinkTarget
+        case openInHerdr
     }
 
     func menuClick(with fileLocations: [URL]) {
@@ -135,6 +136,10 @@ extension ActionMenuItem: MenuItemClickable {
             )
         case .changeSymbolicLinkTarget:
             return await changeSymbolicLinkTarget(for: fileLocations)
+        case .openInHerdr:
+            // MenuHelperAgent performs the action and shows any result.
+            AgentClient.send(AgentRequest(action: .openInHerdr, fileLocations: fileLocations))
+            return ActionMenuResult(success: true, message: "Sent Open in herdr to MenuHelperAgent")
         }
     }
 

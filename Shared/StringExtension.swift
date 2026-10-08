@@ -24,6 +24,8 @@ enum Key {
     static let newFileName = "NEW_FILE_NAME"
     static let newFileExtension = "NEW_FILE_EXTENSION"
 
+    static let herdrTerminalApplicationBundleIdentifier = "HERDR_TERMINAL_APPLICATION_BUNDLE_IDENTIFIER"
+
     static let showSubMenuForApplication = "SHOW_SUB_MENU_FOR_APPLICATION"
     static let showIconForApplication = "SHOW_ICON_FOR_APPLICATION"
     static let showSubMenuForAction = "SHOW_SUB_MENU_FOR_ACTION"

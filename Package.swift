@@ -17,6 +17,10 @@ let package = Package(
             name: "MenuHelperFileOperations",
             path: "Shared/FileSystem"
         ),
+        .target(
+            name: "MenuHelperAgentCore",
+            path: "Shared/Agent"
+        ),
         .testTarget(
             name: "MenuHelperIconCacheTests",
             dependencies: ["MenuHelperIconCache"],
@@ -26,6 +30,11 @@ let package = Package(
             name: "MenuHelperFileOperationsTests",
             dependencies: ["MenuHelperFileOperations"],
             path: "Tests/MenuHelperFileOperationsTests"
+        ),
+        .testTarget(
+            name: "MenuHelperAgentCoreTests",
+            dependencies: ["MenuHelperAgentCore"],
+            path: "Tests/MenuHelperAgentCoreTests"
         ),
     ],
     swiftLanguageModes: [.v5]

@@ -221,6 +221,17 @@
         }
       }
     },
+    "Open in herdr" : {
+      "comment" : "Open in herdr",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 herdr 中打开"
+          }
+        }
+      }
+    },
     "Remove" : {
       "comment" : "Remove app button",
       "localizations" : {

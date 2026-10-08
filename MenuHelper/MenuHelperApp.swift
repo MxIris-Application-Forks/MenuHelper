@@ -8,6 +8,12 @@
 import SwiftUI
 
 final class AppDelegate: NSResponder, NSApplicationDelegate {
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        Task {
+            await AgentRegistration.shared.updateAtLaunch()
+        }
+    }
+
     func applicationSupportsSecureRestorableState(_ app: NSApplication) -> Bool {
         return false
     }

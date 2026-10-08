@@ -11,6 +11,8 @@
 			</array>
 		</dict>
 	</array>
+	<key>MenuHelperAgentMachServiceName</key>
+	<string>$(MENUHELPER_AGENT_MACH_SERVICE_NAME)</string>
 	<key>TEAM_ID_PREFIX</key>
 	<string>$(TeamIdentifierPrefix)</string>
 </dict>

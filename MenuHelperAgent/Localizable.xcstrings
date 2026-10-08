@@ -1,0 +1,50 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "Cannot find the herdr command." : {
+      "comment" : "Open in herdr failure when no herdr executable is installed in a known location",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "找不到 herdr 命令。"
+          }
+        }
+      }
+    },
+    "herdr could not open the folder." : {
+      "comment" : "Open in herdr failure when a herdr command exits with an error",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "herdr 无法打开该文件夹。"
+          }
+        }
+      }
+    },
+    "herdr returned a workspace list MenuHelper cannot read." : {
+      "comment" : "Open in herdr failure when herdr workspace list output cannot be decoded",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "herdr 返回的 workspace 列表 MenuHelper 无法读取。"
+          }
+        }
+      }
+    },
+    "Searched:\n%@" : {
+      "comment" : "Locations searched for the herdr command, one per line",
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已查找以下位置：\n%@"
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}
