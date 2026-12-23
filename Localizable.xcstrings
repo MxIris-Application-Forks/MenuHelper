@@ -379,6 +379,16 @@
         }
       }
     },
+    "Finder does not show the *contextual menu* in iCloud Drive or other cloud storage" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“访达”不会在 iCloud 云盘和其他云存储中显示*上下文*菜单"
+          }
+        }
+      }
+    },
     "Finder Sync Directories" : {
       "localizations" : {
         "zh-Hans" : {
@@ -507,6 +517,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "速达的产生离不开以下开源项目"
+          }
+        }
+      }
+    },
+    "Mounted volumes are included automatically" : {
+      "localizations" : {
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已挂载的宗卷会自动包含在内"
           }
         }
       }

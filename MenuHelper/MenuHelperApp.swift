@@ -28,6 +28,11 @@ struct MenuHelperApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @Environment(\.openWindow) private var openWindow
 
+    init() {
+        // Before the settings scene creates its folder store.
+        FolderItemStore.removeRecordedVolumesIfNeeded()
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()

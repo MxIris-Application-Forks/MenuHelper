@@ -59,8 +59,7 @@ class FinderSync: FIFinderSync {
         Task { @MainActor in
             channel.setup()
             logger.notice("FinderSync() launched from \(Bundle.main.bundlePath, privacy: .public)")
-            FIFinderSyncController.default().directoryURLs = Set(folderStore.syncItems.map { URL(fileURLWithPath: $0.path) })
-            logger.notice("Init sync directory is \(folderStore.syncItems.map(\.path).joined(separator: "\n"), privacy: .public)")
+            folderStore.applyFinderSyncDirectories()
 
             finderMenuSnapshot.replace(
                 applicationMenuItems: menuStore.appItems,
@@ -68,11 +67,19 @@ class FinderSync: FIFinderSync {
             )
             AppIconCache.shared.prewarm(applicationLocations: menuStore.appItems.map(\.url))
 
-            // Monitor volumes
-            NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didMountNotification, object: nil, queue: .main) { notification in
-                if let volumeLocation = notification.userInfo?[NSWorkspace.volumeURLUserInfoKey] as? URL {
-                    Task { @MainActor in
-                        folderStore.appendItem(SyncFolderItem(volumeLocation))
+            let volumeChangeNotificationNames = [
+                NSWorkspace.didMountNotification,
+                NSWorkspace.didUnmountNotification,
+                NSWorkspace.didRenameVolumeNotification,
+            ]
+            for volumeChangeNotificationName in volumeChangeNotificationNames {
+                NSWorkspace.shared.notificationCenter.addObserver(
+                    forName: volumeChangeNotificationName,
+                    object: nil,
+                    queue: .main
+                ) { _ in
+                    MainActor.assumeIsolated {
+                        folderStore.applyFinderSyncDirectories()
                     }
                 }
             }

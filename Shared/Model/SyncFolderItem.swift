@@ -31,12 +31,7 @@ extension SyncFolderItem {
         SyncFolderItem(URL(fileURLWithPath: "/Applications"))
     }
 
-    static var volumns: [SyncFolderItem] {
-        let volumns = (FileManager.default.mountedVolumeURLs(includingResourceValuesForKeys: [], options: .skipHiddenVolumes) ?? []).dropFirst()
-        return volumns.compactMap { SyncFolderItem($0) }
-    }
-
     static var defaultFolders: [SyncFolderItem] {
-        [.home, .application].compactMap { $0 } + volumns
+        [.home, .application].compactMap { $0 }
     }
 }
