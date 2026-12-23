@@ -15,7 +15,10 @@ MenuHelper can copy selected paths or file names, reveal parent directories, cre
 
 Open in herdr opens each selected folder, or the folder containing a selected file, as a [herdr](https://herdr.dev) workspace. It focuses the existing workspace when herdr already shows that Git checkout, then brings the terminal app chosen in General settings to the front. herdr must already be running; otherwise MenuHelperAgent shows herdr's error.
 
-![Menu Helper](MenuHelper/Assets.xcassets/AppIcon.appiconset/icon_256x256.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="MenuHelper/Assets.xcassets/icon.imageset/icon_dark@2x.png">
+  <img alt="MenuHelper" src="MenuHelper/Assets.xcassets/icon.imageset/icon_light@2x.png" width="256">
+</picture>
 
 ## Structure
 
