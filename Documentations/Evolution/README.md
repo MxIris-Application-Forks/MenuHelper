@@ -11,6 +11,7 @@
 | 0001 | [更改 Finder 所选符号链接目标](0001-change-symbolic-link-target.md) | Implemented |
 | 0002 | [在 herdr 中打开 Finder 文件夹，动作改由 Agent 执行](0002-open-in-herdr.md) | Implemented |
 | 0003 | [已挂载的卷改为实时查询，不再写进目录列表](0003-live-mounted-volumes.md) | Implemented |
+| 0004 | [应用图标改为分层格式，菜单图标跟随系统图标样式](0004-layered-app-icon.md) | Implemented |
 
 ## 早期演进记录
 
