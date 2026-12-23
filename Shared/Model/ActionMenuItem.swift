@@ -9,9 +9,15 @@ import AppKit
 import Foundation
 
 nonisolated struct ActionMenuItem: MenuItem {
-    private static let displayImage = NSImage(named: "icon")!
-    private static let contextualMenuImage = AppIconCache.menuThumbnail(from: displayImage)
-        ?? displayImage
+    /// MenuHelper itself. Its icon comes from the system, like every other icon in the menu,
+    /// so it follows the icon style chosen in Appearance settings.
+    static let iconApplicationLocation: URL = {
+        var location = Bundle.main.bundleURL
+        while location.pathExtension != "app", location.path != "/" {
+            location.deleteLastPathComponent()
+        }
+        return location
+    }()
 
     static func == (leftItem: ActionMenuItem, rightItem: ActionMenuItem) -> Bool {
         leftItem.name == rightItem.name
@@ -22,8 +28,8 @@ nonisolated struct ActionMenuItem: MenuItem {
     var enabled = true
     var actionIndex: Int
 
-    var icon: NSImage { Self.displayImage }
-    var menuIcon: NSImage { Self.contextualMenuImage }
+    var icon: NSImage { AppIconCache.shared.displayIcon(for: Self.iconApplicationLocation) }
+    var menuIcon: NSImage { AppIconCache.shared.menuIcon(for: Self.iconApplicationLocation) }
 }
 
 extension ActionMenuItem {

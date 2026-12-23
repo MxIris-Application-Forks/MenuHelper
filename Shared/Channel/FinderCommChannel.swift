@@ -88,7 +88,9 @@ final class FinderCommChannel {
             applicationMenuItems: menuStore.appItems,
             actionMenuItems: menuStore.actionItems
         )
-        AppIconCache.shared.prewarm(applicationLocations: menuStore.appItems.map(\.url))
+        AppIconCache.shared.prewarm(
+            applicationLocations: menuStore.appItems.map(\.url) + [ActionMenuItem.iconApplicationLocation]
+        )
     }
 
     private func refreshFolderItems() {

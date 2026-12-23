@@ -18,23 +18,32 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         return AppIconCache(
             cacheDirectory: cacheLocations.currentCacheDirectory,
             legacyCacheDirectory: cacheLocations.legacyCacheDirectory,
+            iconStyleProvider: { currentSystemIconStyle() },
             applicationIconProvider: { applicationLocation in
                 NSWorkspace.shared.icon(forFile: applicationLocation.path)
             }
         )
     }()
 
-    private static let cacheFormatVersion = 2
+    private static let cacheFormatVersion = 3
+
+    /// The system draws application icons in the style chosen in Appearance settings, so an icon
+    /// is only valid for the style it was drawn in.
+    private struct StyledImage {
+        let image: NSImage
+        let iconStyle: String
+    }
 
     private struct CacheState {
-        var displayImages: [URL: NSImage] = [:]
-        var menuImages: [URL: NSImage] = [:]
+        var displayImages: [URL: StyledImage] = [:]
+        var menuImages: [URL: StyledImage] = [:]
         var pendingMenuImageLocations: Set<URL> = []
     }
 
     private struct CacheEntry: Codable {
         let formatVersion: Int
         let modificationDate: TimeInterval
+        let iconStyle: String
         let portableNetworkGraphicsData: Data
         let imagePointWidth: Double
         let imagePointHeight: Double
@@ -42,6 +51,7 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         let imagePixelHeight: Int
     }
 
+    private let iconStyleProvider: () -> String
     private let applicationIconProvider: (URL) -> NSImage
     private let cacheDirectory: URL?
     private let generationQueue = DispatchQueue(
@@ -55,8 +65,10 @@ nonisolated final class AppIconCache: @unchecked Sendable {
     init(
         cacheDirectory: URL?,
         legacyCacheDirectory: URL? = nil,
+        iconStyleProvider: @escaping () -> String,
         applicationIconProvider: @escaping (URL) -> NSImage
     ) {
+        self.iconStyleProvider = iconStyleProvider
         self.applicationIconProvider = applicationIconProvider
         self.cacheDirectory = cacheDirectory
 
@@ -80,62 +92,83 @@ nonisolated final class AppIconCache: @unchecked Sendable {
     }
 
     func displayIcon(for applicationLocation: URL) -> NSImage {
+        let iconStyle = iconStyleProvider()
         if let cachedImage = withLockedState({ cacheState in
             cacheState.displayImages[applicationLocation]
-        }) {
-            return cachedImage
+        }), cachedImage.iconStyle == iconStyle {
+            return cachedImage.image
         }
 
         let sourceImage = applicationIconProvider(applicationLocation)
         return withLockedState { cacheState in
-            if let cachedImage = cacheState.displayImages[applicationLocation] {
-                return cachedImage
+            if let cachedImage = cacheState.displayImages[applicationLocation],
+               cachedImage.iconStyle == iconStyle {
+                return cachedImage.image
             }
-            cacheState.displayImages[applicationLocation] = sourceImage
+            cacheState.displayImages[applicationLocation] = StyledImage(image: sourceImage, iconStyle: iconStyle)
             return sourceImage
         }
     }
 
     /// Returns a memory-cached menu thumbnail immediately. Cache misses use a
-    /// small placeholder while disk loading and thumbnail generation continue
-    /// away from Finder's synchronous menu request.
+    /// small placeholder, and a changed system icon style the previous thumbnail,
+    /// while disk loading and thumbnail generation continue away from Finder's
+    /// synchronous menu request.
     func menuIcon(for applicationLocation: URL) -> NSImage {
-        if let cachedImage = withLockedState({ cacheState in
+        let cachedImage = withLockedState { cacheState in
             cacheState.menuImages[applicationLocation]
-        }) {
-            return cachedImage
+        }
+        let iconStyle = iconStyleProvider()
+        if let cachedImage, cachedImage.iconStyle == iconStyle {
+            return cachedImage.image
         }
 
-        requestMenuIcon(for: applicationLocation)
-        return menuPlaceholder
+        requestMenuIcon(for: applicationLocation, iconStyle: iconStyle)
+        return cachedImage?.image ?? menuPlaceholder
     }
 
     /// Synchronously prepares both the settings image and the menu thumbnail.
     /// This is used by the settings UI when the user adds an application.
     func loadImmediately(for applicationLocation: URL) {
+        let iconStyle = iconStyleProvider()
         let sourceImage = displayIcon(for: applicationLocation)
 
         if withLockedState({ cacheState in
-            cacheState.menuImages[applicationLocation] != nil
+            cacheState.menuImages[applicationLocation]?.iconStyle == iconStyle
         }) {
             return
         }
 
-        if let diskImage = loadFromDisk(for: applicationLocation) {
-            storeMenuImage(diskImage, for: applicationLocation)
+        if let diskImage = loadFromDisk(for: applicationLocation, iconStyle: iconStyle) {
+            storeMenuImage(diskImage, for: applicationLocation, iconStyle: iconStyle)
             return
         }
 
         guard let menuImage = Self.menuThumbnail(from: sourceImage) else { return }
-        storeMenuImage(menuImage, for: applicationLocation)
-        saveToDisk(image: menuImage, for: applicationLocation)
+        storeMenuImage(menuImage, for: applicationLocation, iconStyle: iconStyle)
+        saveToDisk(image: menuImage, for: applicationLocation, iconStyle: iconStyle)
     }
 
     /// Starts nonblocking cache loading for every configured application.
     func prewarm(applicationLocations: [URL]) {
+        let iconStyle = iconStyleProvider()
         for applicationLocation in applicationLocations {
-            requestMenuIcon(for: applicationLocation)
+            requestMenuIcon(for: applicationLocation, iconStyle: iconStyle)
         }
+    }
+
+    /// Identifies the icon style chosen in Appearance settings. Any change to it means that
+    /// `NSWorkspace` returns different icons.
+    private static func currentSystemIconStyle() -> String {
+        [
+            "AppleIconAppearanceTheme",
+            "AppleIconAppearanceTintColor",
+            "AppleIconAppearanceCustomTintColor",
+            // The icon style can follow the light and dark appearance.
+            "AppleInterfaceStyle",
+        ]
+        .map { key in UserDefaults.standard.object(forKey: key).map { "\($0)" } ?? "" }
+        .joined(separator: "|")
     }
 
     static func menuThumbnail(from sourceImage: NSImage) -> NSImage? {
@@ -179,9 +212,9 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         return thumbnailImage
     }
 
-    private func requestMenuIcon(for applicationLocation: URL) {
+    private func requestMenuIcon(for applicationLocation: URL, iconStyle: String) {
         let shouldStartRequest = withLockedState { cacheState in
-            guard cacheState.menuImages[applicationLocation] == nil,
+            guard cacheState.menuImages[applicationLocation]?.iconStyle != iconStyle,
                   !cacheState.pendingMenuImageLocations.contains(applicationLocation) else {
                 return false
             }
@@ -192,28 +225,28 @@ nonisolated final class AppIconCache: @unchecked Sendable {
 
         generationQueue.async { [self] in
             let menuImage: NSImage?
-            if let diskImage = loadFromDisk(for: applicationLocation) {
+            if let diskImage = loadFromDisk(for: applicationLocation, iconStyle: iconStyle) {
                 menuImage = diskImage
             } else {
                 let sourceImage = applicationIconProvider(applicationLocation)
                 menuImage = Self.menuThumbnail(from: sourceImage)
                 if let menuImage {
-                    saveToDisk(image: menuImage, for: applicationLocation)
+                    saveToDisk(image: menuImage, for: applicationLocation, iconStyle: iconStyle)
                 }
             }
 
             withLockedState { cacheState in
                 if let menuImage {
-                    cacheState.menuImages[applicationLocation] = menuImage
+                    cacheState.menuImages[applicationLocation] = StyledImage(image: menuImage, iconStyle: iconStyle)
                 }
                 cacheState.pendingMenuImageLocations.remove(applicationLocation)
             }
         }
     }
 
-    private func storeMenuImage(_ menuImage: NSImage, for applicationLocation: URL) {
+    private func storeMenuImage(_ menuImage: NSImage, for applicationLocation: URL, iconStyle: String) {
         withLockedState { cacheState in
-            cacheState.menuImages[applicationLocation] = menuImage
+            cacheState.menuImages[applicationLocation] = StyledImage(image: menuImage, iconStyle: iconStyle)
             cacheState.pendingMenuImageLocations.remove(applicationLocation)
         }
     }
@@ -272,7 +305,7 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         return resourceValues?.contentModificationDate?.timeIntervalSince1970 ?? 0
     }
 
-    private func loadFromDisk(for applicationLocation: URL) -> NSImage? {
+    private func loadFromDisk(for applicationLocation: URL, iconStyle: String) -> NSImage? {
         guard let cacheFileLocation = cacheFileLocation(for: applicationLocation),
               let encodedCacheEntry = try? Data(contentsOf: cacheFileLocation),
               let cacheEntry = try? JSONDecoder().decode(
@@ -286,6 +319,7 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         guard cacheEntry.formatVersion == Self.cacheFormatVersion,
               currentModificationDate > 0,
               cacheEntry.modificationDate == currentModificationDate,
+              cacheEntry.iconStyle == iconStyle,
               cacheEntry.imagePointWidth == Self.menuIconPointSize.width,
               cacheEntry.imagePointHeight == Self.menuIconPointSize.height,
               cacheEntry.imagePixelWidth == Self.menuIconPixelDimension,
@@ -305,7 +339,7 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         return thumbnailImage
     }
 
-    private func saveToDisk(image: NSImage, for applicationLocation: URL) {
+    private func saveToDisk(image: NSImage, for applicationLocation: URL, iconStyle: String) {
         guard let cacheFileLocation = cacheFileLocation(for: applicationLocation),
               let thumbnailRepresentation = image.representations
                   .compactMap({ $0 as? NSBitmapImageRep })
@@ -325,6 +359,7 @@ nonisolated final class AppIconCache: @unchecked Sendable {
         let cacheEntry = CacheEntry(
             formatVersion: Self.cacheFormatVersion,
             modificationDate: currentModificationDate,
+            iconStyle: iconStyle,
             portableNetworkGraphicsData: portableNetworkGraphicsData,
             imagePointWidth: image.size.width,
             imagePointHeight: image.size.height,

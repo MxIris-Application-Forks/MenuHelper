@@ -45,6 +45,7 @@ final class AppIconCacheTests: XCTestCase {
         let sourceImage = try makeLargeSourceImage(redComponent: 0.4)
         let writingCache = AppIconCache(
             cacheDirectory: cacheDirectory,
+            iconStyleProvider: { "light" },
             applicationIconProvider: { _ in sourceImage }
         )
         writingCache.loadImmediately(for: applicationLocation)
@@ -73,6 +74,7 @@ final class AppIconCacheTests: XCTestCase {
         let replacementSourceImage = try makeLargeSourceImage(redComponent: 0.9)
         let readingCache = AppIconCache(
             cacheDirectory: cacheDirectory,
+            iconStyleProvider: { "light" },
             applicationIconProvider: { _ in replacementSourceImage }
         )
         readingCache.loadImmediately(for: applicationLocation)
@@ -103,6 +105,58 @@ final class AppIconCacheTests: XCTestCase {
         )
     }
 
+    func testMenuIconIsRegeneratedAfterTheSystemIconStyleChanges() throws {
+        let applicationLocation = try makeSyntheticApplication()
+        let systemIconStyle = SystemIconStyle(name: "light")
+        let lightImage = try makeLargeSourceImage(redComponent: 0.9)
+        let darkImage = try makeLargeSourceImage(redComponent: 0.1)
+        let cache = AppIconCache(
+            cacheDirectory: nil,
+            iconStyleProvider: { systemIconStyle.name },
+            applicationIconProvider: { _ in systemIconStyle.name == "light" ? lightImage : darkImage }
+        )
+        cache.loadImmediately(for: applicationLocation)
+        XCTAssertGreaterThan(try centerRedComponent(of: cache.menuIcon(for: applicationLocation)), 0.5)
+
+        systemIconStyle.name = "dark"
+
+        // Finder waits for the menu, so the outdated icon is served while the new one is generated.
+        XCTAssertGreaterThan(try centerRedComponent(of: cache.menuIcon(for: applicationLocation)), 0.5)
+        let darkIconAppears = XCTNSPredicateExpectation(
+            predicate: NSPredicate { [self] _, _ in
+                let redComponent = try? centerRedComponent(of: cache.menuIcon(for: applicationLocation))
+                return (redComponent ?? 1) < 0.5
+            },
+            object: nil
+        )
+        wait(for: [darkIconAppears], timeout: 5)
+    }
+
+    func testPersistedIconOfAnotherSystemIconStyleIsNotReused() throws {
+        let applicationLocation = try makeSyntheticApplication()
+        let cacheDirectory = applicationLocation.deletingLastPathComponent()
+            .appendingPathComponent("Cache", isDirectory: true)
+        let lightImage = try makeLargeSourceImage(redComponent: 0.9)
+        let darkImage = try makeLargeSourceImage(redComponent: 0.1)
+        AppIconCache(
+            cacheDirectory: cacheDirectory,
+            iconStyleProvider: { "light" },
+            applicationIconProvider: { _ in lightImage }
+        ).loadImmediately(for: applicationLocation)
+
+        let cacheAfterStyleChange = AppIconCache(
+            cacheDirectory: cacheDirectory,
+            iconStyleProvider: { "dark" },
+            applicationIconProvider: { _ in darkImage }
+        )
+        cacheAfterStyleChange.loadImmediately(for: applicationLocation)
+
+        XCTAssertLessThan(
+            try centerRedComponent(of: cacheAfterStyleChange.menuIcon(for: applicationLocation)),
+            0.5
+        )
+    }
+
     func testMenuArchiveRemainsBelowOneMegabyteForFifteenDistinctIcons() throws {
         let menu = NSMenu(title: "Menu payload regression test")
 
@@ -125,6 +179,39 @@ final class AppIconCacheTests: XCTestCase {
             requiringSecureCoding: false
         )
         XCTAssertLessThan(archivedMenuData.count, 1_048_576)
+    }
+
+    private final class SystemIconStyle: @unchecked Sendable {
+        private let lock = NSLock()
+        private var storedName: String
+
+        init(name: String) {
+            storedName = name
+        }
+
+        var name: String {
+            get { lock.withLock { storedName } }
+            set { lock.withLock { storedName = newValue } }
+        }
+    }
+
+    private func makeSyntheticApplication() throws -> URL {
+        let testDirectory = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let applicationLocation = testDirectory
+            .appendingPathComponent("SyntheticApplication.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: applicationLocation, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: testDirectory) }
+        return applicationLocation
+    }
+
+    private func centerRedComponent(of image: NSImage) throws -> CGFloat {
+        let representation = try XCTUnwrap(image.representations.first as? NSBitmapImageRep)
+        let centerColor = try XCTUnwrap(
+            representation.colorAt(x: representation.pixelsWide / 2, y: representation.pixelsHigh / 2)?
+                .usingColorSpace(.sRGB)
+        )
+        return centerColor.redComponent
     }
 
     private func makeLargeSourceImage(redComponent: CGFloat) throws -> NSImage {
